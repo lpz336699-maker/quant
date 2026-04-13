@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化选股预警系统 · PRD需求文档</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E4E8EF;display:flex;flex-direction:column;align-items:center;padding:40px 0 80px;gap:40px;min-width:1320px;font-family:'Noto Sans SC',system-ui,sans-serif}
+.ppt-page{width:1280px;min-height:720px;background:#fff;border-radius:12px;box-shadow:0 4px 28px rgba(15,45,92,.11);padding:28px 36px;flex-shrink:0;margin-bottom:40px}
+.data-page{width:1280px;background:#fff;border-radius:12px;box-shadow:0 4px 28px rgba(15,45,92,.11);padding:22px 30px;flex-shrink:0}
+
+/* 顶部导航 */
+.nav{width:1280px;background:#0F2D5C;border-radius:12px;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:10px;z-index:100;box-shadow:0 4px 20px rgba(15,45,92,.25)}
+.nav-logo{color:#fff;font-size:16px;font-weight:700}
+.nav-logo span{color:#60A5FA;font-size:13px;font-weight:400;margin-left:10px}
+.nav-btns{display:flex;gap:8px}
+.nav-btn{background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:6px;padding:7px 18px;font-size:13px;cursor:pointer;font-family:inherit;transition:background .2s}
+.nav-btn:hover{background:rgba(255,255,255,.22)}
+.nav-btn.active{background:#3A7FCA}
+
+/* 报告头 */
+.rh{background:linear-gradient(135deg,#0F2D5C 0%,#1E4D8C 100%);border-radius:10px;padding:22px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start}
+.rh h1{color:#fff;font-size:22px;font-weight:700;margin-bottom:6px}
+.rh-sub{color:rgba(255,255,255,.75);font-size:14px}
+.rh-meta{color:rgba(255,255,255,.7);font-size:13px;text-align:right}
+.badge{background:#3A7FCA;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;margin-left:8px}
+
+/* 章节标题 */
+.st{background:#0F2D5C;color:#fff;border-radius:7px;padding:9px 16px;font-size:16px;font-weight:700;margin:18px 0 12px}
+.ss{color:#0F2D5C;font-size:15px;font-weight:700;border-left:4px solid #1E4D8C;padding-left:10px;margin:14px 0 8px}
+
+/* KPI卡片 */
+.krow{display:grid;gap:10px;margin-bottom:14px}
+.krow-5{grid-template-columns:repeat(5,1fr)}
+.krow-4{grid-template-columns:repeat(4,1fr)}
+.krow-3{grid-template-columns:repeat(3,1fr)}
+.kc{background:#F0F4F8;border-radius:9px;padding:14px 16px;border-left:4px solid #3A7FCA}
+.kc.up{border-left-color:#1A6B3C}.kc.dn{border-left-color:#C0392B}.kc.wn{border-left-color:#D97706}
+.kl{font-size:13px;color:#0D1117;margin-bottom:6px;font-weight:500}
+.kv{font-size:28px;font-weight:900;color:#0D1117}
+.kv .u{font-size:14px;font-weight:400;margin-left:3px}
+.kch{font-size:12px;color:#0D1117;margin-top:4px}
+.up-t{color:#1A6B3C;font-weight:700}.dn-t{color:#C0392B;font-weight:700}.wn-t{color:#D97706;font-weight:700}
+
+/* 内容卡 */
+.cd{background:#EBF3FD;border-radius:8px;padding:13px 16px;margin-bottom:10px}
+.at{font-size:15px;color:#0D1117;line-height:1.7;display:block}
+.eh{font-size:11px;color:#3A7FCA;display:block;margin-bottom:4px}
+
+/* 风险/建议框 */
+.rb{background:#FFF0EF;border-left:4px solid #C0392B;border-radius:0 8px 8px 0;padding:11px 14px;margin:8px 0;font-size:14px;color:#0D1117}
+.sb{background:#EBF3FD;border-left:4px solid #1E4D8C;border-radius:0 8px 8px 0;padding:11px 14px;margin:8px 0;font-size:14px;color:#0D1117}
+.bb{background:#FFFBEB;border-left:4px solid #D97706;border-radius:0 8px 8px 0;padding:11px 14px;margin:8px 0;font-size:14px;color:#0D1117}
+.lb{font-weight:700;margin-right:6px}
+
+/* 两列布局 */
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:12px}
+.box{background:#F8FAFC;border:1px solid #DCE4EF;border-radius:9px;padding:14px 16px}
+.box-title{font-size:14px;font-weight:700;color:#0F2D5C;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid #DCE4EF}
+
+/* 表格 */
+.dt{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
+.dt th{background:#0F2D5C;color:#fff;padding:9px 12px;text-align:left;font-weight:700;font-size:13px}
+.dt td{padding:8px 12px;border-bottom:1px solid #E8EFF5;color:#0D1117;font-size:13px}
+.dt tr:nth-child(even) td{background:#F0F4F8}
+.dt tr:hover td{background:#EBF3FD}
+.tn{font-size:12px;color:#0D1117;margin-top:6px}
+.tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700}
+.tag-r{background:#FFF0EF;color:#C0392B}
+.tag-g{background:#EDFAF3;color:#1A6B3C}
+.tag-b{background:#EBF3FD;color:#1E4D8C}
+.tag-y{background:#FFFBEB;color:#D97706}
+
+/* 流程图样式 */
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 0}
+.flow-step{background:#0F2D5C;color:#fff;border-radius:8px;padding:12px 16px;min-width:140px;text-align:center}
+.flow-step .fs-num{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:4px}
+.flow-step .fs-title{font-size:14px;font-weight:700}
+.flow-step .fs-sub{font-size:11px;color:rgba(255,255,255,.7);margin-top:3px}
+.flow-step.s2{background:#1E4D8C}
+.flow-step.s3{background:#3A7FCA}
+.flow-step.s4{background:#D97706}
+.flow-step.s5{background:#1A6B3C}
+.flow-arrow{font-size:20px;color:#B8C4D4;font-weight:300}
+
+/* 模块卡片 */
+.module-card{border:1.5px solid #DCE4EF;border-radius:10px;padding:16px;position:relative;overflow:hidden}
+.module-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#3A7FCA}
+.module-card.m-orange::before{background:#D97706}
+.module-card.m-green::before{background:#1A6B3C}
+.module-card.m-red::before{background:#C0392B}
+.module-card.m-purple::before{background:#9a60b4}
+.mc-title{font-size:14px;font-weight:700;color:#0F2D5C;margin-bottom:8px}
+.mc-list{list-style:none;padding:0}
+.mc-list li{font-size:13px;color:#0D1117;padding:3px 0;border-bottom:1px solid #F0F4F8;display:flex;align-items:flex-start;gap:6px}
+.mc-list li:last-child{border-bottom:none}
+.mc-list li::before{content:'›';color:#3A7FCA;font-weight:700;margin-top:1px;flex-shrink:0}
+.mc-badge{font-size:11px;background:#EBF3FD;color:#1E4D8C;border-radius:4px;padding:1px 6px;margin-left:auto;flex-shrink:0;font-weight:700}
+.mc-badge.free{background:#EDFAF3;color:#1A6B3C}
+.mc-badge.paid{background:#FFFBEB;color:#D97706}
+
+/* 时间线 */
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:#DCE4EF}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-item::before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:#3A7FCA;border:2px solid #fff;box-shadow:0 0 0 2px #3A7FCA}
+.tl-time{font-size:12px;color:#3A7FCA;font-weight:700;margin-bottom:3px}
+.tl-title{font-size:14px;font-weight:700;color:#0F2D5C;margin-bottom:3px}
+.tl-desc{font-size:13px;color:#0D1117}
+
+/* 数据维护页 */
+.dc-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.dc-tab{background:#F0F4F8;border:1px solid #DCE4EF;border-radius:6px;padding:7px 16px;font-size:13px;cursor:pointer;color:#0D1117;font-family:inherit;transition:all .2s}
+.dc-tab.active{background:#0F2D5C;color:#fff;border-color:#0F2D5C}
+.dc-actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.dc-btn{background:#1E4D8C;color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit}
+.dc-btn.sec{background:#F0F4F8;color:#0D1117;border:1px solid #DCE4EF}
+.dc-table-wrap{overflow-x:auto}
+.dc-table{width:100%;border-collapse:collapse;font-size:13px}
+.dc-table th{background:#0F2D5C;color:#fff;padding:9px 12px;text-align:left;white-space:nowrap;font-size:13px}
+.dc-table td{padding:8px 12px;border-bottom:1px solid #E8EFF5;color:#0D1117;font-size:13px;white-space:nowrap}
+.dc-table tr:nth-child(even) td{background:#F0F4F8}
+.dc-table td.editing input{width:100%;border:1.5px solid #3A7FCA;border-radius:4px;padding:3px 6px;font-size:13px;font-family:inherit;outline:none}
+textarea.paste-area{width:100%;height:120px;border:1.5px solid #DCE4EF;border-radius:7px;padding:10px;font-size:13px;font-family:monospace;resize:vertical;color:#0D1117}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:500px;box-shadow:0 8px 40px rgba(15,45,92,.2)}
+.modal h3{font-size:16px;font-weight:700;color:#0F2D5C;margin-bottom:14px}
+.modal-btns{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+
+/* contenteditable */
+[contenteditable]:hover{background:rgba(30,77,140,.04);cursor:text;border-radius:3px}
+[contenteditable]:focus{background:rgba(30,77,140,.08);outline:2px solid rgba(30,77,140,.2);border-radius:3px}
+.st[contenteditable]:focus{outline:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
+
+/* 图表容器 */
+.chart-box{width:100%;border-radius:8px;overflow:hidden}
+
+/* 保存按钮 */
+.save-btn{position:fixed;bottom:24px;right:24px;background:#0F2D5C;color:#fff;border:none;border-radius:8px;padding:11px 20px;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px rgba(15,45,92,.3);z-index:150}
+.save-btn:hover{background:#1E4D8C}
+
+/* 页面切换 */
+.page-section{display:none}
+.page-section.show{display:block}
+
+/* 因子评级徽章 */
+.factor-tier{display:inline-flex;align-items:center;gap:6px;background:#F0F4F8;border-radius:6px;padding:5px 10px;font-size:12px;margin:3px}
+.ft-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<!-- 导航 -->
+<div class="nav">
+  <div class="nav-logo">
+    量化选股预警系统 PRD
+    <span>v1.0 · 2026年4月</span>
+  </div>
+  <div class="nav-btns">
+    <button class="nav-btn active" onclick="switchView('vis')">📊 需求文档</button>
+    <button class="nav-btn" onclick="switchView('dc')">📋 数据规格</button>
+  </div>
+</div>
+
+<!-- ===== 可视化视图 ===== -->
+<div id="view-vis" class="page-section show">
+
+<!-- P1: 封面 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">量化选股预警系统 · 产品需求文档</h1>
+      <div class="rh-sub" contenteditable="true">基于多因子模型 + AI辅助分析 + 微信推送的个人量化投研工具</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">
+      文档版本：v1.0<br>
+      创建时间：2026年4月<span class="badge">CreamViz by Alin</span>
+    </div>
+  </div>
+
+  <div class="krow krow-4">
+    <div class="kc up">
+      <div class="kl" contenteditable="true">系统模块数</div>
+      <div class="kv" contenteditable="true">4<span class="u">个</span></div>
+      <div class="kch" contenteditable="true">数据层·策略层·AI层·推送层</div>
+    </div>
+    <div class="kc up">
+      <div class="kl" contenteditable="true">因子数量</div>
+      <div class="kv" contenteditable="true">20+<span class="u">个</span></div>
+      <div class="kch" contenteditable="true">价值/质量/成长/动量/量价</div>
+    </div>
+    <div class="kc wn">
+      <div class="kl" contenteditable="true">每日运行成本</div>
+      <div class="kv" contenteditable="true">≈0<span class="u">元</span></div>
+      <div class="kch" contenteditable="true">豆包免费额度完全覆盖</div>
+    </div>
+    <div class="kc">
+      <div class="kl" contenteditable="true">目标延迟</div>
+      <div class="kv" contenteditable="true">&lt;5<span class="u">分钟</span></div>
+      <div class="kch" contenteditable="true">收盘后推送到微信</div>
+    </div>
+  </div>
+
+  <div class="st" contenteditable="true">一、系统整体流程</div>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="fs-num">STEP 1</div>
+      <div class="fs-title">数据采集</div>
+      <div class="fs-sub">AKShare + Tushare</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step s2">
+      <div class="fs-num">STEP 2</div>
+      <div class="fs-title">因子计算</div>
+      <div class="fs-sub">20+ 量化因子</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step s3">
+      <div class="fs-num">STEP 3</div>
+      <div class="fs-title">多因子评分</div>
+      <div class="fs-sub">加权合成总分</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step s4">
+      <div class="fs-num">STEP 4</div>
+      <div class="fs-title">AI二次筛选</div>
+      <div class="fs-sub">豆包读公告/新闻</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step s5">
+      <div class="fs-num">STEP 5</div>
+      <div class="fs-title">微信推送</div>
+      <div class="fs-sub">Server酱 + 看板</div>
+    </div>
+  </div>
+
+  <div class="cols2">
+    <div>
+      <div class="sb"><span class="lb">▶ 核心价值：</span>替代人工每日盯盘，系统自动完成"从5000只股票中筛出今日值得关注的5-10只"的全流程，你只需要做最终的投资判断。</div>
+      <div class="bb"><span class="lb">📊 对标：</span>机构多因子选股框架的个人简化版，逻辑与幻方/九坤一致，差距只在因子数量和数据质量。</div>
+    </div>
+    <div>
+      <div class="rb"><span class="lb">⚠ 边界说明：</span>本系统输出的是"预警信号"，不是自动下单指令。所有买卖决策由用户人工确认，系统不涉及实盘交易。</div>
+      <div class="box">
+        <div class="box-title">部署环境</div>
+        <div style="font-size:13px;color:#0D1117;line-height:1.8">
+          🖥 腾讯云轻量服务器（2核2G，~80元/月）<br>
+          🐍 Python 3.10+ 环境<br>
+          🗄 MySQL 8.0 数据库<br>
+          📱 Server酱微信推送<br>
+          🌐 Flask 看板服务（可选）
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- P2: 数据层 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">模块一：数据采集层</h1>
+      <div class="rh-sub" contenteditable="true">负责从外部数据源获取原始数据并存入本地数据库</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">每日16:00定时触发<span class="badge">自动运行</span></div>
+  </div>
+
+  <div class="cols3">
+    <div class="module-card">
+      <div class="mc-title">📦 AKShare（主力数据源）</div>
+      <ul class="mc-list">
+        <li>全市场日线行情（OHLCV）<span class="mc-badge free">免费</span></li>
+        <li>个股资金流向（主力净流入）<span class="mc-badge free">免费</span></li>
+        <li>龙虎榜数据<span class="mc-badge free">免费</span></li>
+        <li>北向资金每日净买入<span class="mc-badge free">免费</span></li>
+        <li>行业板块涨跌排行<span class="mc-badge free">免费</span></li>
+        <li>个股财务指标（季度）<span class="mc-badge free">免费</span></li>
+      </ul>
+    </div>
+    <div class="module-card m-orange">
+      <div class="mc-title">📦 Tushare Pro（补充数据）</div>
+      <ul class="mc-list">
+        <li>分析师预期上调数据<span class="mc-badge paid">积分</span></li>
+        <li>机构持股变化<span class="mc-badge paid">积分</span></li>
+        <li>财报详细科目<span class="mc-badge paid">积分</span></li>
+        <li>指数成分股<span class="mc-badge free">免费</span></li>
+        <li>股票基本信息<span class="mc-badge free">免费</span></li>
+      </ul>
+    </div>
+    <div class="module-card m-green">
+      <div class="mc-title">📦 pywencai（智能筛选）</div>
+      <ul class="mc-list">
+        <li>自然语言选股查询<span class="mc-badge free">免费</span></li>
+        <li>复合条件批量筛选<span class="mc-badge free">免费</span></li>
+        <li>用于标的池季度更新<span class="mc-badge free">低频</span></li>
+        <li>⚠ 高频调用会被屏蔽</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="st" contenteditable="true">二、数据库表结构设计</div>
+  <div class="cols2">
+    <div>
+      <div class="ss" contenteditable="true">行情数据表（daily_quotes）</div>
+      <table class="dt">
+        <thead><tr><th>字段名</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ts_code</td><td>VARCHAR</td><td>股票代码</td></tr>
+          <tr><td>trade_date</td><td>DATE</td><td>交易日期</td></tr>
+          <tr><td>open/high/low/close</td><td>FLOAT</td><td>开高低收</td></tr>
+          <tr><td>vol / amount</td><td>FLOAT</td><td>成交量/额</td></tr>
+          <tr><td>pct_chg</td><td>FLOAT</td><td>涨跌幅%</td></tr>
+          <tr><td>ma5/ma10/ma20/ma60</td><td>FLOAT</td><td>均线（计算后写入）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="ss" contenteditable="true">财务因子表（fin_factors）</div>
+      <table class="dt">
+        <thead><tr><th>字段名</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ts_code</td><td>VARCHAR</td><td>股票代码</td></tr>
+          <tr><td>period</td><td>VARCHAR</td><td>报告期（季度）</td></tr>
+          <tr><td>roe</td><td>FLOAT</td><td>净资产收益率</td></tr>
+          <tr><td>revenue_yoy</td><td>FLOAT</td><td>营收同比增速</td></tr>
+          <tr><td>profit_yoy</td><td>FLOAT</td><td>净利润同比增速</td></tr>
+          <tr><td>cash_ratio</td><td>FLOAT</td><td>货币资金/短期借款</td></tr>
+          <tr><td>ar_ratio</td><td>FLOAT</td><td>应收账款增速/营收增速</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="rb"><span class="lb">⚠ 技术要点：</span>日线数据每天增量更新（只拉当天新数据），财务数据每季报披露后全量刷新一次，均线在数据入库时即时计算写入，避免查询时实时计算影响性能。</div>
+</div>
+
+<!-- P3: 因子层 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">模块二：多因子评分层</h1>
+      <div class="rh-sub" contenteditable="true">对全市场5000只股票计算综合评分，输出Top候选池</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">每日16:30运行<span class="badge">自动运行</span></div>
+  </div>
+
+  <div class="st" contenteditable="true">三、因子体系设计（共5大类，20+个因子）</div>
+
+  <div class="cols2" style="margin-bottom:12px">
+    <div>
+      <div class="module-card">
+        <div class="mc-title">💎 质量因子（权重 30%）</div>
+        <ul class="mc-list">
+          <li>ROE（近4季度均值）<span class="mc-badge">≥15% 满分</span></li>
+          <li>经营现金流/净利润<span class="mc-badge">≥0.8 满分</span></li>
+          <li>货币资金/短期借款<span class="mc-badge">≥1.5 满分</span></li>
+          <li>应收账款增速/营收增速<span class="mc-badge">≤1 满分</span></li>
+          <li>毛利率（同比变化）<span class="mc-badge">提升为正</span></li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="module-card m-orange">
+        <div class="mc-title">🚀 成长因子（权重 25%）</div>
+        <ul class="mc-list">
+          <li>营收同比增速<span class="mc-badge">≥30% 满分</span></li>
+          <li>净利润同比增速<span class="mc-badge">≥30% 满分</span></li>
+          <li>净利润增速/营收增速<span class="mc-badge">≥1 提效加分</span></li>
+          <li>分析师预期上调次数<span class="mc-badge">近30日</span></li>
+          <li>环比加速（本季vs上季）<span class="mc-badge">加速度因子</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="cols3">
+    <div class="module-card m-purple">
+      <div class="mc-title">📊 量价因子（权重 25%）</div>
+      <ul class="mc-list">
+        <li>今日量比（今量/20日均量）<span class="mc-badge">≥2 异动</span></li>
+        <li>缩量整理后放量突破<span class="mc-badge">形态识别</span></li>
+        <li>均线多头排列分数<span class="mc-badge">0-4分</span></li>
+        <li>主力净流入（3日累计）<span class="mc-badge">连续为正</span></li>
+        <li>大单净买入占比<span class="mc-badge">≥15%</span></li>
+      </ul>
+    </div>
+    <div class="module-card m-red">
+      <div class="mc-title">💰 价值因子（权重 10%）</div>
+      <ul class="mc-list">
+        <li>PE相对行业分位数<span class="mc-badge">低于50%加分</span></li>
+        <li>PB相对行业分位数<span class="mc-badge">低于50%加分</span></li>
+        <li>PS（市销率）<span class="mc-badge">成长股参考</span></li>
+      </ul>
+    </div>
+    <div class="module-card m-green">
+      <div class="mc-title">🔥 动量因子（权重 10%）</div>
+      <ul class="mc-list">
+        <li>近1个月涨跌幅<span class="mc-badge">正向动量</span></li>
+        <li>近3个月涨跌幅<span class="mc-badge">中期趋势</span></li>
+        <li>相对大盘超额收益<span class="mc-badge">alpha信号</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sb"><span class="lb">▶ 评分机制：</span>每个因子标准化为0-10分（行业内相对排名），按权重加权得到综合分0-10。全市场按综合分降序排列，取前10%（约500只）进入候选池，再叠加量价异动信号二次筛选，最终输出5-15只重点关注标的。</div>
+</div>
+
+<!-- P4: AI层 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">模块三：AI分析层</h1>
+      <div class="rh-sub" contenteditable="true">用豆包大模型对候选标的做公告/新闻情绪分析，输出自然语言解读</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">每日17:00运行<span class="badge">豆包API</span></div>
+  </div>
+
+  <div class="st" contenteditable="true">四、AI功能设计</div>
+  <div class="cols2">
+    <div>
+      <div class="module-card">
+        <div class="mc-title">📰 功能1：公告情绪分析</div>
+        <ul class="mc-list">
+          <li>输入：候选股近7日公告标题+摘要</li>
+          <li>输出：利好/利空/中性 + 关键点摘要</li>
+          <li>过滤：有重大利空公告的从候选池移除</li>
+          <li>实现：豆包 API，每只股约200 tokens</li>
+          <li>日均消耗：约15只 × 500 tokens = 7500 tokens</li>
+        </ul>
+      </div>
+      <div class="module-card m-orange" style="margin-top:10px">
+        <div class="mc-title">📊 功能2：行业景气度分析</div>
+        <ul class="mc-list">
+          <li>输入：当日财经新闻Top20标题</li>
+          <li>输出：各行业景气度打分（1-5星）</li>
+          <li>用途：提高景气行业候选股的综合评分</li>
+          <li>实现：每日一次，约1000 tokens</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="module-card m-green">
+        <div class="mc-title">📱 功能3：微信推送报告生成</div>
+        <ul class="mc-list">
+          <li>输入：今日最终信号股票列表+评分明细</li>
+          <li>输出：一段自然语言的"今日量化播报"</li>
+          <li>格式：200字以内，适合手机阅读</li>
+          <li>包含：推荐理由、关键指标、风险提示</li>
+          <li>实现：每日一次，约800 tokens</li>
+        </ul>
+      </div>
+      <div class="box" style="margin-top:10px">
+        <div class="box-title">推送示例格式</div>
+        <div style="font-size:12px;color:#0D1117;line-height:1.8;background:#F8FAFC;padding:10px;border-radius:6px;font-family:monospace">
+          📊 今日量化播报 (04/13)<br>
+          ─────────────<br>
+          🔥 重点关注：XX股份(000001)<br>
+          • 综合评分：8.6/10<br>
+          • 量价信号：今日放量2.3倍，突破60日线<br>
+          • 财报质量：ROE 18.5%，营收+32% YoY<br>
+          • AI解读：近期公告无利空，行业景气度★★★★<br>
+          ─────────────<br>
+          共扫描 4892 只，入围 12 只，推送 3 只
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols3" style="margin-top:12px">
+    <div class="kc up">
+      <div class="kl" contenteditable="true">日均Token消耗</div>
+      <div class="kv" contenteditable="true">≈3<span class="u">万</span></div>
+      <div class="kch" contenteditable="true">豆包免费额度200万/天</div>
+    </div>
+    <div class="kc up">
+      <div class="kl" contenteditable="true">免费额度覆盖倍数</div>
+      <div class="kv" contenteditable="true">66<span class="u">倍</span></div>
+      <div class="kch" contenteditable="true">绰绰有余，无需付费</div>
+    </div>
+    <div class="kc wn">
+      <div class="kl" contenteditable="true">备用方案</div>
+      <div class="kv" contenteditable="true">智谱<span class="u">API</span></div>
+      <div class="kch" contenteditable="true">永久免费，双保险</div>
+    </div>
+  </div>
+</div>
+
+<!-- P5: 推送+看板 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">模块四：推送与看板层</h1>
+      <div class="rh-sub" contenteditable="true">微信实时推送 + 浏览器可视化看板，两种方式查看结果</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">每日17:30完成推送<span class="badge">Server酱</span></div>
+  </div>
+
+  <div class="cols2">
+    <div>
+      <div class="st" contenteditable="true">五、微信推送方案</div>
+      <div class="module-card">
+        <div class="mc-title">🔔 Server酱推送</div>
+        <ul class="mc-list">
+          <li>注册 ftqq.com 获取 SendKey</li>
+          <li>Python 调用 HTTP 接口发送</li>
+          <li>消息直达微信服务号</li>
+          <li>每天最多发5条，完全够用</li>
+          <li>免费使用，无需付费</li>
+        </ul>
+      </div>
+      <div style="margin-top:10px">
+        <div class="ss" contenteditable="true">每日推送时间表</div>
+        <div class="timeline" style="margin-top:8px">
+          <div class="tl-item">
+            <div class="tl-time">15:30</div>
+            <div class="tl-title">盘中预警</div>
+            <div class="tl-desc">异常放量个股实时提醒</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-time">16:00</div>
+            <div class="tl-title">数据采集开始</div>
+            <div class="tl-desc">AKShare拉取当日行情数据</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-time">16:30</div>
+            <div class="tl-title">因子计算完成</div>
+            <div class="tl-desc">全市场5000只评分排名</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-time">17:00</div>
+            <div class="tl-title">AI分析完成</div>
+            <div class="tl-desc">豆包读公告，情绪打分</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-time">17:30</div>
+            <div class="tl-title">微信推送</div>
+            <div class="tl-desc">今日量化播报发送到手机</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="st" contenteditable="true">六、看板设计（CreamViz风格）</div>
+      <div class="module-card m-green">
+        <div class="mc-title">📊 看板页面1：今日信号</div>
+        <ul class="mc-list">
+          <li>今日推荐股票卡片（含评分雷达图）</li>
+          <li>各因子得分明细</li>
+          <li>AI分析摘要文字</li>
+          <li>历史命中率统计</li>
+        </ul>
+      </div>
+      <div class="module-card m-orange" style="margin-top:10px">
+        <div class="mc-title">📊 看板页面2：持仓跟踪</div>
+        <ul class="mc-list">
+          <li>手动记录持仓的盈亏曲线</li>
+          <li>最大回撤、持有天数</li>
+          <li>信号买入vs实际价格对比</li>
+          <li>策略胜率滚动统计</li>
+        </ul>
+      </div>
+      <div class="module-card m-purple" style="margin-top:10px">
+        <div class="mc-title">📊 看板页面3：市场全景</div>
+        <ul class="mc-list">
+          <li>行业涨跌分布热力图</li>
+          <li>北向资金净流入趋势</li>
+          <li>大盘量能分析（缩量/放量）</li>
+          <li>景气行业排行榜</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- P6: 开发路线图 -->
+<div class="ppt-page">
+  <div class="rh">
+    <div>
+      <h1 contenteditable="true">开发路线图与技术栈</h1>
+      <div class="rh-sub" contenteditable="true">按优先级分三个阶段交付，每阶段都可独立运行</div>
+    </div>
+    <div class="rh-meta" contenteditable="true">预估总工时：2-3周<span class="badge">分阶段交付</span></div>
+  </div>
+
+  <div class="st" contenteditable="true">七、三阶段交付计划</div>
+  <div class="cols3" style="margin-bottom:16px">
+    <div class="box" style="border:2px solid #1A6B3C">
+      <div class="box-title" style="color:#1A6B3C">🟢 阶段一：MVP（第1周）</div>
+      <ul class="mc-list" style="margin-top:8px">
+        <li>AKShare数据采集脚本</li>
+        <li>MySQL数据库搭建</li>
+        <li>基础5个因子计算</li>
+        <li>Server酱推送功能</li>
+        <li>APScheduler定时任务</li>
+      </ul>
+      <div style="margin-top:10px;font-size:12px;color:#1A6B3C;font-weight:700">✅ 交付：能跑、能推送</div>
+    </div>
+    <div class="box" style="border:2px solid #D97706">
+      <div class="box-title" style="color:#D97706">🟡 阶段二：完整因子（第2周）</div>
+      <ul class="mc-list" style="margin-top:8px">
+        <li>20+因子全部实现</li>
+        <li>加权评分体系</li>
+        <li>豆包AI接入</li>
+        <li>推送内容优化</li>
+        <li>标的池管理功能</li>
+      </ul>
+      <div style="margin-top:10px;font-size:12px;color:#D97706;font-weight:700">✅ 交付：专业级预警</div>
+    </div>
+    <div class="box" style="border:2px solid #3A7FCA">
+      <div class="box-title" style="color:#3A7FCA">🔵 阶段三：看板（第3周）</div>
+      <ul class="mc-list" style="margin-top:8px">
+        <li>CreamViz风格看板HTML</li>
+        <li>Flask API服务</li>
+        <li>今日信号可视化</li>
+        <li>持仓跟踪模块</li>
+        <li>历史回测结果展示</li>
+      </ul>
+      <div style="margin-top:10px;font-size:12px;color:#3A7FCA;font-weight:700">✅ 交付：完整系统</div>
+    </div>
+  </div>
+
+  <div class="st" contenteditable="true">八、完整技术栈</div>
+  <div class="cols2">
+    <table class="dt">
+      <thead><tr><th>层级</th><th>技术选型</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>数据采集</td><td>AKShare + Tushare</td><td>主力免费数据源</td></tr>
+        <tr><td>智能筛选</td><td>pywencai</td><td>自然语言选股补充</td></tr>
+        <tr><td>数据存储</td><td>MySQL 8.0</td><td>腾讯云DB或本机</td></tr>
+        <tr><td>因子计算</td><td>Python + Pandas + TA-Lib</td><td>技术指标计算库</td></tr>
+        <tr><td>AI分析</td><td>豆包API（主）+ 智谱（备）</td><td>公告情绪/新闻分析</td></tr>
+        <tr><td>任务调度</td><td>APScheduler</td><td>定时任务管理</td></tr>
+        <tr><td>推送</td><td>Server酱</td><td>微信消息推送</td></tr>
+        <tr><td>看板后端</td><td>Flask + SQLAlchemy</td><td>数据API服务</td></tr>
+        <tr><td>看板前端</td><td>ECharts + HTML单文件</td><td>CreamViz风格</td></tr>
+        <tr><td>部署</td><td>腾讯云轻量服务器</td><td>Ubuntu 22.04</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <div class="ss" contenteditable="true">项目目录结构</div>
+      <div style="background:#0F2D5C;border-radius:8px;padding:14px;font-family:monospace;font-size:12px;color:#A8D5FF;line-height:1.8;margin-top:6px">
+        quant-system/<br>
+        ├── data/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 数据采集<br>
+        │ &nbsp;&nbsp;├── fetcher.py &nbsp;&nbsp;# AKShare采集<br>
+        │ &nbsp;&nbsp;└── scheduler.py # 定时任务<br>
+        ├── factors/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 因子计算<br>
+        │ &nbsp;&nbsp;├── quality.py &nbsp;&nbsp;# 质量因子<br>
+        │ &nbsp;&nbsp;├── growth.py &nbsp;&nbsp;&nbsp;# 成长因子<br>
+        │ &nbsp;&nbsp;├── momentum.py &nbsp;# 动量因子<br>
+        │ &nbsp;&nbsp;└── volume.py &nbsp;&nbsp;&nbsp;# 量价因子<br>
+        ├── ai/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# AI分析<br>
+        │ &nbsp;&nbsp;└── doubao.py &nbsp;&nbsp;&nbsp;# 豆包接口<br>
+        ├── push/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 推送<br>
+        │ &nbsp;&nbsp;└── wechat.py &nbsp;&nbsp;&nbsp;# Server酱<br>
+        ├── dashboard/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 看板<br>
+        │ &nbsp;&nbsp;├── app.py &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# Flask服务<br>
+        │ &nbsp;&nbsp;└── index.html &nbsp;&nbsp;# 前端看板<br>
+        └── main.py &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 主入口
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end view-vis -->
+
+<!-- ===== 数据规格视图 ===== -->
+<div id="view-dc" class="page-section">
+<div class="data-page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div style="font-size:16px;font-weight:700;color:#0F2D5C">📋 因子参数规格表</div>
+    <div class="dc-actions">
+      <button class="dc-btn" onclick="exportExcel('factors')">⬇ 导出Excel</button>
+      <button class="dc-btn sec" onclick="openPaste('factors')">📋 粘贴导入</button>
+    </div>
+  </div>
+  <div class="dc-tabs">
+    <button class="dc-tab active" onclick="switchTab('factors')">因子规格</button>
+    <button class="dc-tab" onclick="switchTab('schedule')">运行时间表</button>
+    <button class="dc-tab" onclick="switchTab('api')">API配置</button>
+  </div>
+  <div id="tab-factors" class="dc-table-wrap">
+    <table class="dc-table" id="tbl-factors">
+      <thead><tr>
+        <th>因子名称</th><th>类别</th><th>权重%</th><th>计算公式/逻辑</th><th>满分条件</th><th>数据来源</th><th>更新频率</th>
+      </tr></thead>
+      <tbody id="tbody-factors"></tbody>
+    </table>
+  </div>
+  <div id="tab-schedule" class="dc-table-wrap" style="display:none">
+    <table class="dc-table" id="tbl-schedule">
+      <thead><tr><th>时间</th><th>任务名称</th><th>模块</th><th>预计耗时</th><th>失败重试</th><th>备注</th></tr></thead>
+      <tbody id="tbody-schedule"></tbody>
+    </table>
+  </div>
+  <div id="tab-api" class="dc-table-wrap" style="display:none">
+    <table class="dc-table" id="tbl-api">
+      <thead><tr><th>服务名</th><th>用途</th><th>费用</th><th>免费额度</th><th>申请地址</th><th>优先级</th></tr></thead>
+      <tbody id="tbody-api"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- 粘贴导入弹窗 -->
+<div class="modal-overlay" id="paste-modal">
+  <div class="modal">
+    <h3>粘贴导入数据</h3>
+    <div style="font-size:13px;color:#0D1117;margin-bottom:8px">从Excel复制数据后粘贴到下方（包含表头行）</div>
+    <textarea class="paste-area" id="paste-area" placeholder="粘贴Excel内容..."></textarea>
+    <div class="modal-btns">
+      <button class="dc-btn sec" onclick="closePaste()">取消</button>
+      <button class="dc-btn" onclick="confirmPaste()">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<button class="save-btn" onclick="saveHTML()">💾 保存文档</button>
+
+<script>
+const DARK='#0F2D5C',STEEL='#1E4D8C',SKY='#3A7FCA',TEXT='#1F2937',AXIS='#B8C4D4',GRID_C='#DCE4EF';
+
+// 初始数据
+const S = {
+  factors: [
+    {因子名称:'ROE（净资产收益率）',类别:'质量',权重:6,计算公式:'近4季度ROE均值',满分条件:'≥15%',数据来源:'Tushare/AKShare财务',更新频率:'季度'},
+    {因子名称:'经营现金流质量',类别:'质量',权重:6,计算公式:'经营现金流/净利润',满分条件:'≥0.8',数据来源:'财务报表',更新频率:'季度'},
+    {因子名称:'货币资金覆盖率',类别:'质量',权重:6,计算公式:'货币资金/短期借款',满分条件:'≥1.5',数据来源:'资产负债表',更新频率:'季度'},
+    {因子名称:'应收账款质量',类别:'质量',权重:6,计算公式:'应收增速/营收增速',满分条件:'≤1.0',数据来源:'财务报表',更新频率:'季度'},
+    {因子名称:'毛利率变化',类别:'质量',权重:6,计算公式:'本期毛利率-上期毛利率',满分条件:'同比提升',数据来源:'利润表',更新频率:'季度'},
+    {因子名称:'营收同比增速',类别:'成长',权重:8,计算公式:'(本期营收-上期)/上期×100%',满分条件:'≥30%',数据来源:'利润表',更新频率:'季度'},
+    {因子名称:'净利润同比增速',类别:'成长',权重:8,计算公式:'(本期净利-上期)/上期×100%',满分条件:'≥30%',数据来源:'利润表',更新频率:'季度'},
+    {因子名称:'盈利加速度',类别:'成长',权重:5,计算公式:'净利增速/营收增速',满分条件:'≥1.2（提效）',数据来源:'利润表',更新频率:'季度'},
+    {因子名称:'分析师预期上调',类别:'成长',权重:4,计算公式:'近30日上调次数',满分条件:'≥3次',数据来源:'Tushare',更新频率:'每日'},
+    {因子名称:'量比（放量程度）',类别:'量价',权重:7,计算公式:'今日成交量/过去20日均量',满分条件:'≥2.0',数据来源:'AKShare行情',更新频率:'每日'},
+    {因子名称:'均线多头排列',类别:'量价',权重:6,计算公式:'MA5>MA10>MA20>MA60 各满足+1',满分条件:'=4（全满足）',数据来源:'AKShare行情',更新频率:'每日'},
+    {因子名称:'主力净流入3日',类别:'量价',权重:6,计算公式:'近3日主力净流入均值',满分条件:'连续3日>0',数据来源:'AKShare资金流',更新频率:'每日'},
+    {因子名称:'大单净买占比',类别:'量价',权重:6,计算公式:'大单净买入/总成交额',满分条件:'≥15%',数据来源:'AKShare资金流',更新频率:'每日'},
+    {因子名称:'缩量整理突破',类别:'量价',权重:0,计算公式:'连续3日缩量后今日放量上涨',满分条件:'形态成立',数据来源:'AKShare行情',更新频率:'每日'},
+    {因子名称:'PE行业分位',类别:'价值',权重:5,计算公式:'PE在行业内历史分位数',满分条件:'低于30%分位',数据来源:'AKShare',更新频率:'每日'},
+    {因子名称:'PB行业分位',类别:'价值',权重:5,计算公式:'PB在行业内历史分位数',满分条件:'低于30%分位',数据来源:'AKShare',更新频率:'每日'},
+    {因子名称:'近1月动量',类别:'动量',权重:5,计算公式:'近20交易日涨跌幅',满分条件:'5%~30%（适度动量）',数据来源:'AKShare行情',更新频率:'每日'},
+    {因子名称:'近3月超额收益',类别:'动量',权重:5,计算公式:'个股涨幅-沪深300涨幅',满分条件:'≥5%',数据来源:'AKShare行情',更新频率:'每日'},
+  ],
+  schedule: [
+    {时间:'09:25',任务名称:'盘前扫描',模块:'策略层',预计耗时:'3分钟',失败重试:'是',备注:'检查昨日持仓预警信号'},
+    {时间:'15:05',任务名称:'盘中异常放量监控',模块:'量价因子',预计耗时:'1分钟',失败重试:'是',备注:'触发则立即推送微信'},
+    {时间:'16:00',任务名称:'日线行情采集',模块:'数据层',预计耗时:'5分钟',失败重试:'是',备注:'AKShare拉取当日全市场行情'},
+    {时间:'16:10',任务名称:'资金流向采集',模块:'数据层',预计耗时:'3分钟',失败重试:'是',备注:'主力净流入数据'},
+    {时间:'16:20',任务名称:'量价因子计算',模块:'因子层',预计耗时:'5分钟',失败重试:'是',备注:'全市场5000只实时因子'},
+    {时间:'16:30',任务名称:'多因子综合评分',模块:'策略层',预计耗时:'3分钟',失败重试:'是',备注:'加权合成，输出Top候选池'},
+    {时间:'16:40',任务名称:'豆包AI公告分析',模块:'AI层',预计耗时:'10分钟',失败重试:'是',备注:'候选标的近期公告情绪打分'},
+    {时间:'17:00',任务名称:'行业景气度分析',模块:'AI层',预计耗时:'5分钟',失败重试:'是',备注:'当日财经新闻行业打分'},
+    {时间:'17:15',任务名称:'最终信号生成',模块:'策略层',预计耗时:'2分钟',失败重试:'是',备注:'合并AI评分，输出最终5-15只'},
+    {时间:'17:30',任务名称:'微信推送',模块:'推送层',预计耗时:'1分钟',失败重试:'是',备注:'Server酱发送今日量化播报'},
+    {时间:'17:35',任务名称:'看板数据刷新',模块:'看板层',预计耗时:'1分钟',失败重试:'否',备注:'更新前端展示数据'},
+    {时间:'每周一 08:00',任务名称:'标的池刷新',模块:'数据层',预计耗时:'15分钟',失败重试:'是',备注:'pywencai重新筛选优质标的'},
+  ],
+  api: [
+    {服务名:'AKShare',用途:'日线行情/资金流/财务',费用:'完全免费',免费额度:'无限制',申请地址:'pip install akshare',优先级:'必须'},
+    {服务名:'Tushare Pro',用途:'财报细节/北向资金',费用:'积分制（免费可用）',免费额度:'每分钟200次',申请地址:'tushare.pro',优先级:'建议'},
+    {服务名:'豆包（火山引擎）',用途:'公告情绪/AI播报',费用:'免费层',免费额度:'200万tokens/天',申请地址:'volcengine.com',优先级:'必须'},
+    {服务名:'智谱AI（备用）',用途:'AI分析备用',费用:'免费',免费额度:'永久免费额度',申请地址:'open.bigmodel.cn',优先级:'建议'},
+    {服务名:'pywencai',用途:'自然语言选股',费用:'完全免费',免费额度:'低频使用',申请地址:'pip install pywencai',优先级:'建议'},
+    {服务名:'Server酱',用途:'微信推送',费用:'免费',免费额度:'每天5条',申请地址:'sct.ftqq.com',优先级:'必须'},
+    {服务名:'腾讯云轻量服务器',用途:'系统部署运行',费用:'约80元/月',免费额度:'新用户优惠',申请地址:'cloud.tencent.com',优先级:'必须'},
+  ]
+};
+
+function renderTable(key) {
+  const tbody = document.getElementById('tbody-'+key);
+  if(!tbody) return;
+  const cols = Object.keys(S[key][0]||{});
+  tbody.innerHTML = S[key].map((row,ri)=>
+    '<tr>'+cols.map(col=>`<td ondblclick="editCell(this,'${key}',${ri},'${col}')">${row[col]??''}</td>`).join('')+'</tr>'
+  ).join('');
+}
+
+function editCell(td,key,ri,col){
+  if(td.querySelector('input'))return;
+  td.classList.add('editing');
+  td.innerHTML=`<input value="${String(td.textContent).replace(/"/g,'&quot;')}" onblur="commitCell(this,'${key}',${ri},'${col}')" onkeydown="if(event.key==='Enter'||event.key==='Tab'){event.preventDefault();this.blur()}">`;
+  td.querySelector('input').focus();td.querySelector('input').select();
+}
+function commitCell(inp,key,ri,col){
+  const v=inp.value;
+  S[key][ri][col]=(!isNaN(v)&&v!=='')&&typeof S[key][ri][col]==='number'?Number(v):v;
+  renderTable(key);saveLocal();
+}
+
+function switchTab(t) {
+  ['factors','schedule','api'].forEach(k=>{
+    document.getElementById('tab-'+k).style.display=k===t?'block':'none';
+  });
+  document.querySelectorAll('.dc-tab').forEach((btn,i)=>{
+    const tabs=['factors','schedule','api'];
+    btn.classList.toggle('active',tabs[i]===t);
+  });
+}
+
+let pasteKey='';
+function openPaste(k){pasteKey=k;document.getElementById('paste-modal').classList.add('show')}
+function closePaste(){document.getElementById('paste-modal').classList.remove('show')}
+function confirmPaste(){
+  const lines=document.getElementById('paste-area').value.trim().split('\n').map(l=>l.split('\t'));
+  const headers=lines[0];
+  const data=lines.slice(1).filter(l=>l.some(c=>c.trim())).map(l=>{
+    const o={};headers.forEach((h,i)=>{const v=(l[i]||'').trim();o[h]=(!isNaN(v)&&v!=='')?Number(v):v;});return o;
+  });
+  S[pasteKey]=data;renderTable(pasteKey);saveLocal();closePaste();
+}
+
+function exportExcel(key){
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S[key]),key);
+  XLSX.writeFile(wb,key+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+function importExcel(key){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xls,.csv';
+  inp.onchange=e=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      try{const wb=XLSX.read(ev.target.result,{type:'array'});
+        S[key]=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        renderTable(key);saveLocal();
+      }catch(e){alert('导入失败: '+e.message);}
+    };r.readAsArrayBuffer(e.target.files[0]);
+  };inp.click();
+}
+
+function switchView(v){
+  document.getElementById('view-vis').classList.toggle('show',v==='vis');
+  document.getElementById('view-dc').classList.toggle('show',v==='dc');
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',i===(v==='vis'?0:1)));
+}
+
+function saveLocal(){
+  try{localStorage.setItem('quantPRD_v1',JSON.stringify(S));}catch(e){}
+}
+function loadLocal(){
+  try{const d=localStorage.getItem('quantPRD_v1');if(d){const p=JSON.parse(d);Object.keys(p).forEach(k=>{if(S[k])S[k]=p[k];});}}catch(e){}
+}
+
+function saveHTML(){
+  const sj=JSON.stringify(S);
+  let html=document.documentElement.outerHTML;
+  html=html.replace('loadLocal();',`loadLocal();(function(){const _s=${sj};Object.keys(_s).forEach(k=>{if(S[k])S[k]=_s[k];});})();`);
+  const blob=new Blob(['<!DOCTYPE html>'+html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='quant_prd_'+new Date().toISOString().slice(0,10)+'.html';a.click();
+}
+
+loadLocal();
+['factors','schedule','api'].forEach(renderTable);
+</script>
+</body>
+</html>
